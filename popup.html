@@ -2,12 +2,16 @@
 <html>
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <style>
     
     * { box-sizing: border-box; }
     
     body { 
-      width: 340px; 
+      width: 100%; 
+      max-width: 400px;
+      min-width: 400px;
+      margin: 0 auto;
       padding: 10px; 
       font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       background-color: #121212; 
@@ -15,7 +19,59 @@
       margin: 0;
       display: flex;
       flex-direction: column;
-      height: 600px; 
+      min-height: 500px; 
+    }
+
+    @media (max-width: 360px) {
+      body {
+        padding: 8px;
+      }
+      
+      #banner {
+        padding: 12px 15px;
+      }
+      
+      #banner img {
+        width: 40px;
+        height: 40px;
+      }
+      
+      #banner span {
+        font-size: 16px;
+      }
+      
+      .export-import {
+        flex-wrap: wrap;
+      }
+      
+      .export-import button {
+        flex: 1 1 45%;
+        padding: 8px 10px;
+        font-size: 11px;
+      }
+      
+      h2 {
+        font-size: 12px;
+      }
+      
+      li {
+        padding: 8px 10px;
+      }
+      
+      li span {
+        font-size: 12px;
+      }
+    }
+
+    @media (min-width: 500px) {
+      #banner img {
+        width: 60px;
+        height: 60px;
+      }
+      
+      #banner span {
+        font-size: 24px;
+      }
     }
 
     
@@ -140,6 +196,19 @@
       box-shadow: 0 0 10px rgba(33, 150, 243, 0.1);
     }
 
+    li.selected {
+      border-color: #ff5252;
+      background-color: #2a1a1a;
+    }
+
+    li input[type="checkbox"] {
+      margin-right: 10px;
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #2196f3;
+    }
+
     li span { 
       flex-grow: 1; 
       font-size: 14px; 
@@ -237,6 +306,49 @@
       text-decoration: underline;
     }
 
+    .export-import {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      margin-top: 10px;
+    }
+
+    .export-import button {
+      flex: 1;
+      background: linear-gradient(135deg, #1e1e1e 0%, #2a2a2a 100%);
+      color: #ccc;
+      border: 1px solid #333;
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .export-import button:hover {
+      border-color: #2196f3;
+      color: white;
+      transform: translateY(-1px);
+    }
+
+    .export-import button:active {
+      transform: translateY(0);
+    }
+
+    .export-import .clear-btn {
+      background: linear-gradient(135deg, #ff5252 0%, #c62828 100%);
+      border-color: #ff5252;
+    }
+
+    .export-import .clear-btn:hover {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ef5350 100%);
+    }
+
+    .export-import input[type="file"] {
+      display: none;
+    }
+
     
     @keyframes slideIn {
       from { opacity: 0; transform: translateY(10px); }
@@ -251,6 +363,13 @@
   </div>
   
   <div id="content">
+    <div class="export-import">
+      <button id="export-btn">Export</button>
+      <button id="import-btn">Import</button>
+      <button id="clear-btn" class="clear-btn">Clear All</button>
+      <button id="delete-selected-btn" class="clear-btn" style="display: none;">Delete Selected</button>
+      <input type="file" id="import-file" accept=".json,.txt">
+    </div>
     <h2>
       Whitelisted Domains
       <span class="count-badge" id="domain-count">0</span>
