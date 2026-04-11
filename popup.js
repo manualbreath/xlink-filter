@@ -1,19 +1,47 @@
 const DEFAULT_WHITELIST = [];
 
+function getWhitelistedDomains(callback) {
+  chrome.storage.sync.get('whitelistedDomains', (data) => {
+    callback(data.whitelistedDomains || []);
+  });
+}
+
+function saveWhitelistedDomains(domains, callback) {
+  chrome.storage.sync.set({ whitelistedDomains: domains }, () => {
+    if (chrome.runtime.lastError) {
+      console.error('Storage error:', chrome.runtime.lastError);
+    }
+    if (callback) callback();
+  });
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`${btn.dataset.tab}-tab`).classList.add('active');
+  });
+});
+
 function loadDomains() {
-  chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST }, (data) => {
+  getWhitelistedDomains((domains) => {
     const list = document.getElementById('domain-list');
     list.innerHTML = '';
-    data.whitelistedDomains.forEach((domain, index) => {
-      const li = document.createElement('li');
-      li.innerHTML = `
-        <input type="checkbox" class="domain-checkbox" data-index="${index}">
-        <span>${escapeHtml(domain)}</span>
-        <button class="remove-btn" data-index="${index}">Remove</button>
-      `;
-      list.appendChild(li);
-    });
-    document.getElementById("domain-count").textContent = data.whitelistedDomains.length;
+    if (domains.length === 0) {
+      list.innerHTML = '<li class="empty-message">Whitelist is empty. Add domains manually or import via Options tab.</li>';
+    } else {
+      domains.forEach((domain, index) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <input type="checkbox" class="domain-checkbox" data-index="${index}">
+          <span>${escapeHtml(domain)}</span>
+          <button class="action-btn remove-btn" data-index="${index}">✕</button>
+        `;
+        list.appendChild(li);
+      });
+    }
+    document.getElementById('domain-count').textContent = domains.length;
     attachRemoveHandlers();
     attachCheckboxHandlers();
     updateDeleteSelectedBtn();
@@ -77,11 +105,10 @@ function whitelistSelectedDomains() {
   const selectedCheckboxes = document.querySelectorAll('.detected-checkbox:checked');
   const newDomains = Array.from(selectedCheckboxes).map(cb => cb.getAttribute('data-domain'));
   
-  chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST }, (data) => {
-    const current = data.whitelistedDomains;
+  getWhitelistedDomains((current) => {
     const merged = [...current, ...newDomains.filter(d => !current.includes(d))];
     
-    chrome.storage.sync.set({ whitelistedDomains: merged }, () => {
+    saveWhitelistedDomains(merged, () => {
       loadDomains();
       loadDetectedDomains();
       showStatus(`${newDomains.length} domains added to whitelist.`);
@@ -91,28 +118,19 @@ function whitelistSelectedDomains() {
 
 document.getElementById('whitelist-selected-btn').addEventListener('click', whitelistSelectedDomains);
 
-/**
- * Escapes HTML special characters to prevent XSS.
- * @param {string} text 
- * @returns {string}
- */
 function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
   return div.innerHTML;
 }
 
-/**
- * Attaches click handlers to all "Remove" buttons.
- */
 function attachRemoveHandlers() {
   document.querySelectorAll('.remove-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
-      const index = e.target.getAttribute('data-index');
-      chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST }, (data) => {
-        const domains = data.whitelistedDomains;
+      const index = parseInt(e.target.getAttribute('data-index'));
+      getWhitelistedDomains((domains) => {
         domains.splice(index, 1);
-        chrome.storage.sync.set({ whitelistedDomains: domains }, () => {
+        saveWhitelistedDomains(domains, () => {
           loadDomains();
           showStatus('Domain removed.');
         });
@@ -141,9 +159,9 @@ function deleteSelectedDomains() {
   const selectedCheckboxes = document.querySelectorAll('.domain-checkbox:checked');
   const indices = Array.from(selectedCheckboxes).map(cb => parseInt(cb.getAttribute('data-index')));
   
-  chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST }, (data) => {
-    const domains = data.whitelistedDomains.filter((_, i) => !indices.includes(i));
-    chrome.storage.sync.set({ whitelistedDomains: domains }, () => {
+  getWhitelistedDomains((domains) => {
+    const filtered = domains.filter((_, i) => !indices.includes(i));
+    saveWhitelistedDomains(filtered, () => {
       loadDomains();
       showStatus(`${indices.length} domains removed.`);
     });
@@ -155,11 +173,10 @@ document.getElementById('add-btn').addEventListener('click', () => {
   const newDomain = input.value.trim();
   if (!newDomain) return;
 
-  chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST }, (data) => {
-    const domains = data.whitelistedDomains;
+  getWhitelistedDomains((domains) => {
     if (!domains.includes(newDomain)) {
       domains.push(newDomain);
-      chrome.storage.sync.set({ whitelistedDomains: domains }, () => {
+      saveWhitelistedDomains(domains, () => {
         input.value = '';
         loadDomains();
         showStatus('Domain added.');
@@ -170,22 +187,17 @@ document.getElementById('add-btn').addEventListener('click', () => {
   });
 });
 
-/**
- * Displays a status message at the bottom of the popup.
- * @param {string} msg 
- * @param {boolean} isError 
- */
 function showStatus(msg, isError = false) {
   const status = document.getElementById('status');
   status.textContent = msg;
-  status.style.color = isError ? 'red' : 'green';
-  setTimeout(() => { status.textContent = ''; }, 2000);
+  status.style.color = isError ? '#ff5252' : '#4caf50';
+  status.classList.add('visible');
+  setTimeout(() => { status.classList.remove('visible'); }, 2000);
 }
 
-// Export functionality
 document.getElementById('export-btn').addEventListener('click', () => {
-  chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST }, (data) => {
-    const blob = new Blob([JSON.stringify(data.whitelistedDomains, null, 2)], { type: 'application/json' });
+  getWhitelistedDomains((domains) => {
+    const blob = new Blob([JSON.stringify(domains, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -196,7 +208,6 @@ document.getElementById('export-btn').addEventListener('click', () => {
   });
 });
 
-// Import functionality
 document.getElementById('import-btn').addEventListener('click', () => {
   document.getElementById('import-file').click();
 });
@@ -207,32 +218,46 @@ document.getElementById('import-file').addEventListener('change', (e) => {
 
   const reader = new FileReader();
   reader.onload = (event) => {
-    try {
-      const imported = JSON.parse(event.target.result);
-      if (!Array.isArray(imported)) throw new Error('Invalid format');
-      
-      chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST }, (data) => {
-        const current = data.whitelistedDomains;
-        const newDomains = imported.filter(d => !current.includes(d));
-        const merged = [...current, ...newDomains];
-        
-        chrome.storage.sync.set({ whitelistedDomains: merged }, () => {
-          loadDomains();
-          showStatus(`Imported ${newDomains.length} new domains.`);
-        });
-      });
-    } catch (err) {
-      showStatus('Invalid file format.', true);
+    let imported = [];
+    const content = event.target.result.trim();
+    
+    if (content.startsWith('[')) {
+      try {
+        imported = JSON.parse(content);
+        if (!Array.isArray(imported)) throw new Error('Invalid format');
+        imported = imported.filter(d => typeof d === 'string');
+      } catch (err) {
+        showStatus('Invalid JSON format. Expected array of strings.', true);
+        e.target.value = '';
+        return;
+      }
+    } else {
+      imported = content.split('\n').map(line => line.trim()).filter(line => line.length > 0 && !line.startsWith('#'));
     }
+    
+    if (imported.length === 0) {
+      showStatus('No valid domains found in file.', true);
+      e.target.value = '';
+      return;
+    }
+    
+    getWhitelistedDomains((current) => {
+      const newDomains = imported.filter(d => d && d.length > 0 && !current.includes(d));
+      const merged = [...current, ...newDomains];
+      
+      saveWhitelistedDomains(merged, () => {
+        loadDomains();
+        showStatus(`Imported ${newDomains.length} new domains.`);
+      });
+    });
   };
   reader.readAsText(file);
   e.target.value = '';
 });
 
-// Clear all functionality
 document.getElementById('clear-btn').addEventListener('click', () => {
   if (confirm('Are you sure you want to clear all whitelisted domains?')) {
-    chrome.storage.sync.set({ whitelistedDomains: [] }, () => {
+    saveWhitelistedDomains([], () => {
       loadDomains();
       showStatus('All domains cleared.');
     });
@@ -240,11 +265,17 @@ document.getElementById('clear-btn').addEventListener('click', () => {
 });
 
 document.getElementById('delete-selected-btn').addEventListener('click', deleteSelectedDomains);
+document.getElementById('refresh-detected-btn').addEventListener('click', loadDetectedDomains);
 
-// Initial load when popup opens
+function loadExtensionInfo() {
+  const manifest = chrome.runtime.getManifest();
+  document.getElementById('version-info').textContent = manifest.version;
+  document.getElementById('description-info').textContent = manifest.description;
+  document.getElementById('author-link').textContent = manifest.author;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   loadDomains();
   loadDetectedDomains();
+  loadExtensionInfo();
 });
-
-document.getElementById('refresh-detected-btn').addEventListener('click', loadDetectedDomains);
