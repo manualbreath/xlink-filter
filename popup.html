@@ -201,6 +201,16 @@
       background-color: #2a1a1a;
     }
 
+    li.detected {
+      border-color: #4caf50;
+      background-color: #1a2a1a;
+    }
+
+    li.detected.selected {
+      border-color: #ff9800;
+      background-color: #2a2a1a;
+    }
+
     li input[type="checkbox"] {
       margin-right: 10px;
       width: 18px;
@@ -345,6 +355,26 @@
       background: linear-gradient(135deg, #ff6b6b 0%, #ef5350 100%);
     }
 
+    #whitelist-selected-btn {
+      width: 100%;
+      margin: 10px 0px;
+      background: linear-gradient(135deg, #1e1e1e 0%, #2a2a2a 100%);
+      color: #ccc;
+      border: 1px solid #333;
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    #whitelist-selected-btn:hover {
+      border-color: #2196f3;
+      color: white;
+      transform: translateY(-1px);
+    }
+
     .export-import input[type="file"] {
       display: none;
     }
@@ -380,6 +410,15 @@
       <input type="text" id="new-domain" placeholder="e.g., example.com" />
       <button id="add-btn">Add</button>
     </div>
+
+    <h2 style="margin-top: 20px;">
+      Detected Domains
+      <span class="count-badge" id="detected-count">0</span>
+      <button id="refresh-detected-btn" title="Refresh" style="background:none;border:none;cursor:pointer;color:#2196f3;font-size:14px;margin-left:5px;">↻</button>
+    </h2>
+    <ul id="detected-list">
+    </ul>
+    <button id="whitelist-selected-btn" style="display: none;">Whitelist Selected</button>
     
     <div class="status" id="status">Domain added successfully!</div>
   </div>
