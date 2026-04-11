@@ -9,7 +9,7 @@
   <a href="http://makeapullrequest.com"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square" alt="PRs Welcome"></a>
 </div>
 
-A lightweight Chrome/Edge extension that helps you visually filter tweet links based on a whitelist of domains. Any link whose text does **not** contain one of your approved domains is greyed out with a strikethrough so you can focus on the links you trust.
+A lightweight Chrome/Edge extension that helps you visually filter tweet links based on a whitelist of domains. Any link whose text does **not** contain one of your approved domains is greyed so you can focus on the links you trust.
 
 This is a personal project by **manualbreath** built using Manifest V3.
 
@@ -17,11 +17,15 @@ This is a personal project by **manualbreath** built using Manifest V3.
 
 ## 🛠️ Features
 
+- **Three-tab popup UI**: Whitelists (manage domains), Detected Domains (auto-scan), Options (export/import/clear).
 - **Whitelist domains** that appear in link text (e.g. `example.com`, `github.com`).
-- Links not matching the whitelist are styled with a grey, italic, strikethrough appearance.
+- **Export/Import** - backup your whitelist as JSON or plain text, or import existing domain lists.
+- **Detected Domains tab** - automatically scans tweets and shows unwhitelisted domains; bulk add them to your whitelist with one click.
+- **Bulk operations** - select and delete multiple domains, or select and add multiple detected domains at once.
+- **Click feedback** - whitelisted links turn purple when clicked.
+- Links not matching the whitelist are styled with a grey, italic.
 - Handles dynamically loaded tweets (infinite scroll) automatically.
 - Settings are synced via `chrome.storage.sync` so your whitelist follows you across devices.
-- Simple popup UI lets you add/remove domains and shows a live count.
 
 
 ## Preview
