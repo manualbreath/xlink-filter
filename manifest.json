@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "x-link-filter",
-  "version": "1.0",
+  "version": "1.1.0",
   "description": "Filters tweet links based on a whitelist of domains in the link text.",
   "permissions": [
     "storage"
