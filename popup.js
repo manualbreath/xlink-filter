@@ -1,8 +1,5 @@
 const DEFAULT_WHITELIST = [];
 
-/**
- * Loads the domain list from storage and renders it in the popup.
- */
 function loadDomains() {
   chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST }, (data) => {
     const list = document.getElementById('domain-list');
@@ -22,6 +19,77 @@ function loadDomains() {
     updateDeleteSelectedBtn();
   });
 }
+
+function loadDetectedDomains() {
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    if (!tabs[0]?.id) {
+      renderDetectedDomains([]);
+      return;
+    }
+    
+    chrome.tabs.sendMessage(tabs[0].id, { action: 'getDetectedDomains' }, (response) => {
+      if (chrome.runtime.lastError) {
+        renderDetectedDomains([]);
+        return;
+      }
+      const domains = response?.domains || [];
+      renderDetectedDomains(domains);
+    });
+  });
+}
+
+function renderDetectedDomains(detected) {
+  const list = document.getElementById('detected-list');
+  list.innerHTML = '';
+  
+  detected.forEach((domain, index) => {
+    const li = document.createElement('li');
+    li.className = 'detected';
+    li.innerHTML = `
+      <input type="checkbox" class="detected-checkbox" data-index="${index}" data-domain="${escapeHtml(domain)}">
+      <span>${escapeHtml(domain)}</span>
+    `;
+    list.appendChild(li);
+  });
+  
+  document.getElementById('detected-count').textContent = detected.length;
+  attachDetectedCheckboxHandlers();
+  updateWhitelistSelectedBtn();
+}
+
+function attachDetectedCheckboxHandlers() {
+  document.querySelectorAll('.detected-checkbox').forEach(cb => {
+    cb.addEventListener('change', (e) => {
+      const li = e.target.closest('li');
+      li.classList.toggle('selected', e.target.checked);
+      updateWhitelistSelectedBtn();
+    });
+  });
+}
+
+function updateWhitelistSelectedBtn() {
+  const btn = document.getElementById('whitelist-selected-btn');
+  const count = document.querySelectorAll('.detected-checkbox:checked').length;
+  btn.style.display = count > 0 ? 'inline-block' : 'none';
+}
+
+function whitelistSelectedDomains() {
+  const selectedCheckboxes = document.querySelectorAll('.detected-checkbox:checked');
+  const newDomains = Array.from(selectedCheckboxes).map(cb => cb.getAttribute('data-domain'));
+  
+  chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST }, (data) => {
+    const current = data.whitelistedDomains;
+    const merged = [...current, ...newDomains.filter(d => !current.includes(d))];
+    
+    chrome.storage.sync.set({ whitelistedDomains: merged }, () => {
+      loadDomains();
+      loadDetectedDomains();
+      showStatus(`${newDomains.length} domains added to whitelist.`);
+    });
+  });
+}
+
+document.getElementById('whitelist-selected-btn').addEventListener('click', whitelistSelectedDomains);
 
 /**
  * Escapes HTML special characters to prevent XSS.
@@ -82,7 +150,6 @@ function deleteSelectedDomains() {
   });
 }
 
-// Add domain button
 document.getElementById('add-btn').addEventListener('click', () => {
   const input = document.getElementById('new-domain');
   const newDomain = input.value.trim();
@@ -175,4 +242,9 @@ document.getElementById('clear-btn').addEventListener('click', () => {
 document.getElementById('delete-selected-btn').addEventListener('click', deleteSelectedDomains);
 
 // Initial load when popup opens
-document.addEventListener('DOMContentLoaded', loadDomains);
+document.addEventListener('DOMContentLoaded', () => {
+  loadDomains();
+  loadDetectedDomains();
+});
+
+document.getElementById('refresh-detected-btn').addEventListener('click', loadDetectedDomains);
