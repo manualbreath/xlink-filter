@@ -1,4 +1,5 @@
 const DEFAULT_WHITELIST = [];
+const DEFAULT_PRECHECK = false;
 
 /**
  * Applies styling to tweet links based on the whitelist.
@@ -41,7 +42,35 @@ function extractDomain(text) {
   }
 }
 
-function filterTweets(whitelist) {
+const checkedUrls = new Set();
+
+function filterNewDomains(newDomains, precheckEnabled = false) {
+  if (!precheckEnabled) return;
+
+  const tweets = document.querySelectorAll('[data-testid="tweetText"]');
+  tweets.forEach(tweet => {
+    tweet.querySelectorAll('a').forEach(link => {
+      link.style.textDecoration = "none";
+      link.style.fontStyle = "normal";
+      link.style.color = "#1D9BF0";
+
+      const linkText = link.textContent;
+      const isNewDomain = newDomains.some(domain => linkText.includes(domain));
+
+      if (isNewDomain && !checkedUrls.has(linkText)) {
+        checkedUrls.add(linkText);
+        chrome.runtime.sendMessage({ action: "checkUrlStatus", url: linkText }, (response) => {
+          if (response && response.ok === false) {
+            link.style.fontStyle = "italic";
+            link.style.color = "grey";
+          }
+        });
+      }
+    });
+  });
+}
+
+function filterTweets(whitelist, precheckEnabled = false) {
   const safeWhitelist = whitelist || [];
 
   const tweets = document.querySelectorAll('[data-testid="tweetText"]');
@@ -57,6 +86,14 @@ function filterTweets(whitelist) {
       if (!isWhitelisted) {
         link.style.fontStyle = "italic";
         link.style.color = "grey";
+      } else if (precheckEnabled && !checkedUrls.has(linkText)) {
+        checkedUrls.add(linkText);
+        chrome.runtime.sendMessage({ action: "checkUrlStatus", url: linkText }, (response) => {
+          if (response && response.ok === false) {
+            link.style.fontStyle = "italic";
+            link.style.color = "grey";
+          }
+        });
       }
     });
   });
@@ -67,8 +104,10 @@ function filterTweets(whitelist) {
  */
 function loadAndFilter() {
   try {
-    chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST }, (data) => {
-      filterTweets(data.whitelistedDomains);
+    checkedUrls.clear();
+    chrome.runtime.sendMessage({ action: "clearCache" });
+    chrome.storage.sync.get({ whitelistedDomains: DEFAULT_WHITELIST, precheckContentStatus: DEFAULT_PRECHECK }, (data) => {
+      filterTweets(data.whitelistedDomains, data.precheckContentStatus);
     });
   } catch (e) {}
 }
@@ -114,9 +153,19 @@ loadAndFilter();
 // --- Re-filter when the whitelist changes (e.g., from the popup) ---
 try {
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'sync' && changes.whitelistedDomains) {
-      const newWhitelist = changes.whitelistedDomains.newValue || DEFAULT_WHITELIST;
-      filterTweets(newWhitelist);
+    if (area === 'sync') {
+      if (changes.whitelistedDomains) {
+        chrome.storage.sync.get({ precheckContentStatus: DEFAULT_PRECHECK }, (data) => {
+          const oldWhitelist = changes.whitelistedDomains.oldValue || [];
+          const newWhitelist = changes.whitelistedDomains.newValue || [];
+          
+          const newDomains = newWhitelist.filter(d => !oldWhitelist.includes(d));
+          
+          if (newDomains.length > 0) {
+            filterNewDomains(newDomains, data.precheckContentStatus);
+          }
+        });
+      }
     }
   });
 } catch (e) {}

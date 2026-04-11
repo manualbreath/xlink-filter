@@ -482,6 +482,62 @@
       display: none;
     }
 
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #333;
+      transition: 0.3s;
+      border-radius: 26px;
+      border: 1px solid #444;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #888;
+      transition: 0.3s;
+      border-radius: 50%;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: #2196f3;
+      border-color: #2196f3;
+      box-shadow: 0 0 10px rgba(33, 150, 243, 0.4);
+    }
+
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(22px);
+      background-color: white;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
     @keyframes slideIn {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -525,7 +581,18 @@
   </div>
 
   <div id="options-tab" class="tab-content">
-    <h2>Whitelist Domain Management</h2>
+    <h2>Content Status Check</h2>
+    <div class="options-info">
+      <label class="toggle-label">
+        <span>Auto-check URL status</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="precheck-toggle">
+          <span class="toggle-slider"></span>
+        </label>
+      </label>
+      <p style="font-size: 11px; color: #888; margin-top: 8px;">When enabled, whitelisted links will be checked for valid response status. Links returning error will be greyed out. Cloudflare protected links will remain normal.</p>
+    </div>
+    <h2 style="margin-top: 20px;">Whitelist Domain Management</h2>
     <div class="export-import">
       <button id="export-btn" title="Export whitelist domains to JSON file">Export</button>
       <button id="import-btn" title="Import whitelist domains from JSON or text file">Import</button>
