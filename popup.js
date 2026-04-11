@@ -1,4 +1,5 @@
 const DEFAULT_WHITELIST = [];
+const DEFAULT_PRECHECK = false;
 
 function getWhitelistedDomains(callback) {
   chrome.storage.sync.get('whitelistedDomains', (data) => {
@@ -274,8 +275,24 @@ function loadExtensionInfo() {
   document.getElementById('author-link').textContent = manifest.author;
 }
 
+function loadSettings() {
+  chrome.storage.sync.get({ precheckContentStatus: DEFAULT_PRECHECK }, (data) => {
+    document.getElementById('precheck-toggle').checked = data.precheckContentStatus || false;
+  });
+}
+
+function saveSettings() {
+  const precheck = document.getElementById('precheck-toggle').checked;
+  chrome.storage.sync.set({ precheckContentStatus: precheck }, () => {
+    showStatus(precheck ? 'Auto-check enabled.' : 'Auto-check disabled.');
+  });
+}
+
+document.getElementById('precheck-toggle').addEventListener('change', saveSettings);
+
 document.addEventListener('DOMContentLoaded', () => {
   loadDomains();
   loadDetectedDomains();
   loadExtensionInfo();
+  loadSettings();
 });

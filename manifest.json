@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "x-link-filter",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "manualbreath",
   "description": "Filters tweet links based on a whitelist of domains in the link text.",
   "permissions": [
@@ -9,8 +9,12 @@
   ],
   "host_permissions": [
     "https://twitter.com/*",
-    "https://x.com/*"
+    "https://x.com/*",
+    "<all_urls>"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": ["https://twitter.com/*", "https://x.com/*"],

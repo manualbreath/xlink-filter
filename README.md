@@ -23,6 +23,7 @@ This is a personal project by **manualbreath** built using Manifest V3.
 - **Detected Domains tab** - automatically scans tweets and shows unwhitelisted domains; bulk add them to your whitelist with one click.
 - **Bulk operations** - select and delete multiple domains, or select and add multiple detected domains at once.
 - **Click feedback** - whitelisted links turn purple when clicked.
+- **Auto-check URL status** (optional) - check if whitelisted links return valid response. Links with error status (4xx, 5xx) are greyed out. Cloudflare-protected URLs (503 with Cloudflare headers) remain visible.
 - Links not matching the whitelist are styled with a grey, italic.
 - Handles dynamically loaded tweets (infinite scroll) automatically.
 - Settings are synced via `chrome.storage.sync` so your whitelist follows you across devices.
@@ -63,6 +64,7 @@ xlink-filter/
 ├── content.js         # script injected into twitter.com/x.com pages
 ├── popup.html         # UI displayed when clicking the extension icon
 ├── popup.js           # logic for managing whitelist in the popup
+├── background.js     # background service worker for URL status checking
 └── manifest.json      # Chrome extension manifest (MV3)
 ```
 
